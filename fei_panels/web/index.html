@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FEI panel setup</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #e6eaec; --card: #ffffff; --ink: #1c2529; --soft: #58666d; --line: #c9d1d5;
+  --field: #f4f6f7; --accent: #0b6e7f; --accent-ink: #ffffff; --warn: #8a4b00; --warn-bg: #fff1d9;
+  --cap: #b3b7b4;
+  --lit: #ffb52e; --red: #ff5a4f; --green: #45d07a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #12181b; --card: #1c2529; --ink: #e8eef0; --soft: #9fb0b8; --line: #35434a;
+    --field: #243036; --accent: #56bccd; --accent-ink: #0c1a1e; --warn: #ffd08a; --warn-bg: #3a2c12;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+button, select, input[type=text], input[type=number] {
+  background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 6px 11px; min-height: 36px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.main, button[aria-pressed=true], button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+select { max-width: 100%; }
+h2 { font-size: 18px; margin: 0; }
+h3 { font-size: 15px; margin: 22px 0 8px; }
+p { margin: 6px 0; }
+.soft { color: var(--soft); font-size: 14px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.group { display: flex; }
+.group button { border-radius: 0; margin-left: -1px; }
+.group button:first-child { border-radius: 6px 0 0 6px; margin: 0; }
+.group button:last-child { border-radius: 0 6px 6px 0; }
+header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 18px; margin: 0; }
+header .push { margin-left: auto; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft); }
+.chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--soft); }
+.chip.on { color: var(--ink); }
+.chip.on::before { background: #2b9d58; border-color: #2b9d58; }
+#notices > div { background: var(--warn-bg); color: var(--warn); padding: 9px 20px; border-bottom: 1px solid var(--line); }
+main { display: grid; gap: 18px; padding: 16px 20px; }
+#panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 600px), 1fr)); gap: 8px 18px; align-items: end; }
+figure { margin: 0; }
+figcaption { display: flex; gap: 12px; font-weight: 600; }
+figure svg { width: 100%; display: block; overflow: visible; }
+#figure-SEM svg { max-width: 860px; margin: 0 auto; }
+aside { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+#sketch-frame { position: relative; max-width: min(100%, 118vh); margin: 12px auto; padding: 22px; border-radius: 16px; background: #696c6c; }
+#sketch { display: block; width: 100%; background: #d9ddd6; border-radius: 6px; touch-action: none; }
+#pen { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--lit); border: 2px solid #3a2a00; pointer-events: none; }
+#sketch-guide { position: absolute; pointer-events: none; }
+#sketch-guide polyline { fill: none; stroke: #0b6e7f; stroke-opacity: .32; stroke-width: 11; stroke-linejoin: round; stroke-linecap: round; }
+#sketch-speed { flex: 0 1 340px; }
+.sketching #panels { display: none; }
+#sketches { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 8px 24px; align-items: start; }
+#sketches.big { grid-template-columns: minmax(0, 1fr); }
+#sketches.big #stage-side { order: -1; width: min(100%, 100vh); margin: 0 auto; }
+@media (max-width: 1000px) { #sketches { grid-template-columns: minmax(0, 1fr); } #stage-side { width: min(100%, 100vh); margin: 0 auto; } }
+@media (min-width: 760px) {
+  #sketches.big #stage-side { width: min(100%, 100vh + 60px); }
+  .big #stage .inside { grid-template-columns: 310px minmax(0, 1fr); grid-template-rows: 1fr; }
+  .big #stage .map { grid-column: 2; grid-row: 1 / span 5; }
+  .big #stage-list { height: 100%; }
+}
+/* The stage panel keeps the microscope software's own look in light and dark. */
+#stage { color-scheme: light; margin-top: 12px; padding: 0 0 8px; background: #ececec; color: #000; border: 3px solid #a5a5a5; font: 14px/1.3 Tahoma, "Segoe UI", sans-serif; }
+#stage .bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 3px 2px 9px; background: #808080; color: #fff; font-weight: 700; font-size: 16px; }
+#stage .inside { display: grid; gap: 7px; padding: 8px 8px 0; }
+#stage button { background: #f3efe3; color: #000; border: 1px solid; border-color: #fff #77746c #77746c #fff; outline: 1px solid #b7b3a8; border-radius: 0; padding: 2px 4px; min-height: 30px; }
+#stage button:active, #stage button[aria-pressed=true] { border-color: #77746c #fff #fff #77746c; background: #e0dccf; }
+#stage button:disabled { color: #96938a; text-shadow: 1px 1px #fff; opacity: 1; }
+#stage button:focus-visible, #stage input:focus-visible, #stage select:focus-visible, #stage-map:focus-visible { outline: 2px solid #000080; outline-offset: 1px; }
+#stage .bar button { min-height: 24px; width: 26px; padding: 0; font-size: 12px; }
+#stage .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+#stage .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#stage select, #stage input { background: #fff; color: #000; border: 1px solid #55534d; border-radius: 0; width: 100%; }
+#stage-list { height: 102px; padding: 1px; font: inherit; }
+#stage-list option { white-space: pre; padding: 1px 3px; }
+#stage-list option:checked { background: #000080 linear-gradient(#000080, #000080); color: #fff; }
+#stage .name { display: grid; grid-template-columns: 1fr 30px; gap: 3px; }
+#stage .name input { min-height: 30px; padding: 2px 6px; }
+#stage .map { position: relative; }
+#stage-map { width: 100%; aspect-ratio: 1; border: 0; border-radius: 0; background: #000; }
+#stage .map button { position: absolute; left: 0; top: 0; width: 32px; height: 32px; padding: 4px; }
+#stage .map svg { display: block; width: 100%; height: 100%; }
+#stage-at { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 8px 36px; align-items: start; }
+.columns h3:first-child { margin-top: 0; }
+aside > .row { justify-content: space-between; margin-bottom: 14px; }
+.field { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 10px; align-items: center; margin: 10px 0; }
+.field > span { color: var(--soft); font-size: 14px; }
+.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; min-height: 28px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.keys { display: flex; gap: 6px; }
+.keys button:first-child { flex: 1; text-align: left; }
+.keys button.listening { border-color: var(--lit); box-shadow: 0 0 0 2px var(--lit); }
+canvas { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 8px; display: block; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mono { font-family: Consolas, ui-monospace, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+#log { height: 230px; overflow: auto; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+#log div { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+td, th { text-align: left; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); font-weight: normal; }
+th { color: var(--soft); }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 9px 16px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#toast.show { opacity: 1; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); padding: 20px; width: 380px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.control { cursor: pointer; outline: none; }
+.cap { fill: var(--cap); stroke: rgb(0 0 0 / .45); stroke-width: 1.5; }
+.dark .cap { fill: #1f2324; }
+.knob .cap { fill: url(#knob); }
+.sem .knob .cap { fill: url(#sem-knob); }
+.ball .cap { fill: url(#steel); }
+.stick .cap { fill: #1d2021; }
+.ring { fill: none; stroke: #8b8e8e; stroke-width: 2.5; pointer-events: none; }
+.led { fill: #2b2425; stroke: rgb(0 0 0 / .4); pointer-events: none; }
+.led.red { fill: #ff3b30; stroke: rgb(255 59 48 / .45); stroke-width: 7; } .led.green { fill: #9dff1f; stroke: rgb(157 255 31 / .4); stroke-width: 7; }
+.sign { fill: #6d7272; font-size: 30px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.dark .sign { fill: #d5d8d6; }
+.control:hover .cap { filter: brightness(1.12); }
+.dark:hover .cap { filter: brightness(1.8); }
+.control.active .cap { fill: var(--lit); }
+.control .halo { fill: none; stroke: none; pointer-events: none; }
+.control.selected .halo, .control:focus-visible .halo { stroke: var(--lit); stroke-width: 4; }
+.control .mark { stroke: #4b5152; stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+.sem .mark { stroke: #20282b; }
+.control .fill { fill: #3a2a00; pointer-events: none; }
+.puck { fill: url(#ball-shade); stroke: rgb(0 0 0 / .5); pointer-events: none; }
+.speck { fill: #fff; pointer-events: none; }
+.print { fill: #d3d5d3; font-size: 14.5px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.does { fill: #ffe08a; font-size: 14.5px; font-weight: 600; dominant-baseline: central; pointer-events: none; }
+.dish .does { fill: #3b3f3f; }
+.sem .does { fill: #1f2a2e; dominant-baseline: auto; }
+.sem-text { fill: #2b3336; font-size: 14px; text-anchor: middle; pointer-events: none; }
+.outline { fill: #6f7272; stroke: #8b8e8e; stroke-width: 2.5; pointer-events: none; }
+.away svg { opacity: .6; }
+@media (max-width: 480px) { main { padding: 12px; } }
+</style>
+</head>
+<body inert>
+<header>
+  <h1>FEI panel setup</h1>
+  <div class="group" role="group" aria-label="Mode">
+    <button data-mode="desktop">PC control</button>
+    <button data-mode="cad">CAD</button>
+    <button data-mode="game">Gaming</button>
+  </div>
+  <div class="row">
+    <label class="row"><span class="soft">Profile</span> <select id="profile"></select></label>
+    <button id="manage">Manage…</button>
+  </div>
+  <button id="pause">Pause output</button>
+  <button id="quit">Quit</button>
+  <div class="row push" id="chips"></div>
+</header>
+<div id="notices" role="status"></div>
+<main>
+  <section id="panels"></section>
+  <aside>
+    <div class="row">
+      <div class="group" role="tablist">
+        <button role="tab" data-tab="control">Control</button>
+        <button role="tab" data-tab="live">Live view</button>
+        <button role="tab" data-tab="settings">Settings</button>
+        <button role="tab" data-tab="sketch">Electron Sketch</button>
+      </div>
+      <label class="check" id="touch-row"><input type="checkbox" id="touch"> Select the control I touch</label>
+    </div>
+    <div id="tab-control" class="columns"></div>
+    <div id="tab-live" class="columns" hidden>
+      <div>
+        <div class="two">
+          <div><b>Joystick</b><canvas id="stick" width="340" height="340"></canvas></div>
+          <div><b>Trackball</b><canvas id="ball" width="340" height="340"></canvas></div>
+        </div>
+        <p class="mono" id="stick-text" style="white-space:pre-wrap"></p>
+        <div class="row"><button id="recenter">Re-center joystick</button><button id="record"></button></div>
+        <p class="soft" id="record-text"></p>
+      </div>
+      <div>
+        <h3>Being sent to the PC</h3>
+        <p class="mono" id="held"></p>
+        <h3>Events</h3>
+        <div id="log" class="mono"></div>
+        <div class="row" style="margin-top:6px">
+          <label class="check"><input type="checkbox" id="log-motion" checked> Show movement</label>
+          <button id="log-clear">Clear</button>
+        </div>
+      </div>
+      <div><h3>Reports from the panels</h3><div id="raw"></div></div>
+    </div>
+    <div id="tab-settings" class="columns" hidden></div>
+    <div id="tab-sketch" hidden>
+      <div id="sketches"><div>
+      <p>Turn <b>Multifunction X and Y</b> on the TEM panels, or <b>Shift X and Shift Y</b> on the SEM panel, to draw.</p>
+      <div id="sketch-frame"><canvas id="sketch" width="1200" height="640" tabindex="0" role="img" aria-label="Your drawing. The arrow keys also move the pen."></canvas><svg id="sketch-guide" viewBox="0 0 1200 640" aria-hidden="true" hidden><polyline/></svg><span id="pen"></span></div>
+      <div class="row">
+        <button class="main" id="sketch-clear">Clear</button>
+        <button id="sketch-save">Save as picture</button>
+        <button id="sketch-trace" aria-pressed="false">Trace MCEM</button>
+        <div id="sketch-speed"></div>
+      </div>
+      <p id="sketch-next" role="status" hidden></p>
+      <p class="soft">While this tab is open, these knobs and the chosen joystick or trackball, with its − and + buttons, only draw. Everything else on the panels works as usual. Without a panel, click the drawing or the map and use the arrow keys.</p>
+      </div><div id="stage-side">
+      <div class="row" style="justify-content:space-between"><span>Drive the stage with</span>
+        <div class="group" role="group" aria-label="Drive the stage with"><button data-drive="joystick">Joystick</button><button data-drive="trackball">Trackball</button></div></div>
+      <div id="stage" role="group" aria-label="Stage">
+        <div class="bar"><span>Stage²</span><button id="stage-size" aria-label="Make this panel larger">◀</button></div>
+        <div class="inside">
+          <select id="stage-list" size="5" aria-label="Stored positions, X and Y in µm"></select>
+          <div class="four"><button id="stage-go">Go</button><button id="stage-add">Add</button><button id="stage-update">Update</button><button id="stage-delete">Delete</button></div>
+          <form class="name"><input type="text" id="stage-name" maxlength="24" aria-label="Position name"><button id="stage-enter" aria-label="Name the selected position" title="Name the selected position">↵</button></form>
+          <div class="three"><button id="stage-find">Find</button><button id="stage-tracks">Tracks</button><button id="stage-clear">Clear Tracks</button></div>
+          <div class="map"><canvas id="stage-map" tabindex="0" role="img" aria-label="Map of the stage. The arrow keys also drive it."></canvas>
+            <button id="stage-zoom" aria-label="Zoom"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7" stroke-width="4"/><path d="M10 7v6M7 10h6"/></svg></button></div>
+          <div id="stage-at"><span></span><span></span></div>
+        </div>
+      </div>
+      <div id="stage-speed"></div>
+      <button id="stage-save">Save as picture</button>
+      </div></div>
+    </div>
+  </aside>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dialog"></dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+// TEM positions are measured from photos of the panels, SEM positions from the picture in FEI's manual.
+// x, y: center; r: radius; sign: symbol on the button; led: LED position from the center;
+// text: where the assigned action goes, as [x, y, anchor, longest text].
+const PLACES = {
+  "LHP.trackball": {x: 343, y: 319, text: [0, 95, "middle", 16]},
+  "LHP.trackball_minus": {x: 312, y: 143, sign: "−", dark: true, text: [-2, -45, "middle", 7]}, "LHP.trackball_plus": {x: 377, y: 143, sign: "+", dark: true, text: [2, -45, "middle", 7]},
+  "LHP.alpha_left": {x: 120, y: 222, sign: "•", text: [-2, -45, "middle", 7]}, "LHP.alpha_right": {x: 184, y: 222, sign: "•", text: [2, -45, "middle", 7]},
+  "LHP.beta_up": {x: 152, y: 319, sign: "•", text: [-40, 0, "end", 7]}, "LHP.beta_down": {x: 152, y: 399, sign: "•", text: [-40, 0, "end", 7]},
+  "LHP.intensity_minus": {x: 552, y: 194, sign: "−", led: [0, -44], text: [-2, 46, "middle", 7]}, "LHP.intensity_plus": {x: 616, y: 194, sign: "+", led: [0, -44], text: [2, 46, "middle", 7]},
+  "LHP.exposure": {x: 728, y: 194, led: [0, -44], text: [0, 46, "middle", 11]},
+  "LHP.multiX_minus": {x: 840, y: 194, sign: "−", text: [-2, 46, "middle", 7]}, "LHP.multiX_plus": {x: 904, y: 194, sign: "+", text: [2, 46, "middle", 7]},
+  "LHP.intensity": {x: 584, y: 319, text: [0, 92, "middle", 14]}, "LHP.stigmator": {x: 728, y: 322, led: [0, 42], text: [0, 89, "middle", 11]}, "LHP.multiX": {x: 876, y: 319, text: [0, 92, "middle", 14]},
+  "LHP.L1": {x: 924, y: 450, led: [-43, 0], text: [-88, 0, "end", 18]}, "LHP.L2": {x: 924, y: 514, led: [-43, 0], text: [-88, 0, "end", 18]}, "LHP.L3": {x: 924, y: 578, led: [-43, 0], text: [-88, 0, "end", 18]},
+  "RHP.dark_field": {x: 131, y: 195, led: [0, -44], text: [0, 46, "middle", 11]}, "RHP.diff": {x: 275, y: 195, led: [0, -44], text: [0, 46, "middle", 11]},
+  "RHP.wobbler": {x: 380, y: 195, led: [0, -44], text: [0, 46, "middle", 9]}, "RHP.euc_focus": {x: 460, y: 195, text: [0, 46, "middle", 9]},
+  "RHP.joy_minus": {x: 627, y: 143, sign: "−", dark: true, text: [-2, -45, "middle", 7]}, "RHP.joy_plus": {x: 691, y: 143, sign: "+", dark: true, text: [2, -45, "middle", 7]},
+  "RHP.joystick": {x: 661, y: 323, text: [0, 100, "middle", 16]},
+  "RHP.z_axis_up": {x: 860, y: 285, sign: "•", text: [40, 0, "start", 7]}, "RHP.z_axis_down": {x: 860, y: 365, sign: "•", text: [40, 0, "start", 7]},
+  "RHP.multiY": {x: 128, y: 319, text: [0, 92, "middle", 14]}, "RHP.magnification": {x: 273, y: 319, text: [0, 92, "middle", 14]},
+  "RHP.focus_coarse": {x: 423, y: 319, r: 49, text: [0, 109, "middle", 14]}, "RHP.focus_fine": {x: 423, y: 317, r: 33, text: [0, 94, "middle", 14]},
+  "RHP.R1": {x: 74, y: 452, led: [43, 0], text: [88, 0, "start", 18]}, "RHP.R2": {x: 74, y: 517, led: [43, 0], text: [88, 0, "start", 18]}, "RHP.R3": {x: 74, y: 582, led: [43, 0], text: [88, 0, "start", 18]},
+  "SEM.brightness": {x: 108, y: 176, r: 25}, "SEM.contrast": {x: 190, y: 92, r: 25}, "SEM.stigmator_y": {x: 282, y: 176, r: 25}, "SEM.stigmator_x": {x: 364, y: 92, r: 25},
+  "SEM.magnification": {x: 498, y: 134, r: 50}, "SEM.shift_x": {x: 630, y: 92, r: 25}, "SEM.shift_y": {x: 712, y: 176, r: 25},
+  "SEM.coarse_focus": {x: 806, y: 92, r: 25}, "SEM.fine_focus": {x: 888, y: 176, r: 25},
+};
+const HEIGHT = {LHP: 796, RHP: 796, SEM: 330};
+// Printed labels: [text, x, y]
+const PRINT = {
+  LHP: [["α tilt", 152, 268], ["β tilt", 152, 359], ["Fine", 552, 130], ["Coarse", 616, 130], ["Exposure", 728, 130], ["Fine", 840, 130], ["Coarse", 904, 130],
+    ["Intensity", 584, 387], ["Stigmator", 728, 387], ["Multifunction X", 876, 387], ["L1", 860, 450], ["L2", 860, 514], ["L3", 860, 578]],
+  RHP: [["Dark field", 131, 131], ["Diffraction", 275, 131], ["Wobbler", 376, 131], ["Eucentric", 460, 131], ["focus", 460, 148],
+    ["Multifunction Y", 128, 387], ["Magnification", 273, 387], ["Focus", 423, 389], ["Z axis", 860, 325], ["R1", 138, 452], ["R2", 138, 517], ["R3", 138, 582]],
+};
+// Raised outlines around button groups: [x, y, width, height]
+const GROUPS = {
+  LHP: [[280, 111, 129, 64], [88, 190, 128, 64], [120, 287, 64, 144], [520, 162, 128, 64], [808, 162, 128, 64], [892, 418, 64, 192]],
+  RHP: [[595, 111, 128, 64], [828, 253, 64, 144], [42, 420, 64, 194]],
+};
+// The left panel's case; the right one is its mirror image.
+const BODY = "M984 4 L352 4 C150 4 4 160 4 350 C4 590 150 788 345 790 L982 790 Q992 790 992 780 L994 14 Q994 4 984 4 Z";
+const PLATE = "M974 18 L352 18 C172 18 40 150 40 318 C40 490 170 630 345 632 L970 632 Q980 632 980 622 L984 28 Q984 18 974 18 Z";
+const SEM_GROUPS = [["Image", 149], ["Stigmator", 323], ["Magnification", 498], ["Shift", 671], ["Focus", 847]];
+const SEM_NAMES = {contrast: "Contrast", brightness: "Brightness", stigmator_x: "X", stigmator_y: "Y", shift_x: "X", shift_y: "Y", coarse_focus: "Coarse", fine_focus: "Fine"};
+const PAD_NAMES = {a: "A", b: "B", x: "X", y: "Y", lb: "LB", rb: "RB", lt: "LT", rt: "RT", back: "Back", start: "Start",
+  guide: "Guide", ls: "Left stick click", rs: "Right stick click", up: "D-pad up", down: "D-pad down", left: "D-pad left", right: "D-pad right"};
+const AXIS_NAMES = {lt: "LT, by pressure", rt: "RT, by pressure", "lx+": "Left stick right", "lx-": "Left stick left", "ly+": "Left stick up", "ly-": "Left stick down",
+  "rx+": "Right stick right", "rx-": "Right stick left", "ry+": "Right stick up", "ry-": "Right stick down"};
+const COMMAND_NAMES = {switch_mode: "Next mode (PC control, CAD, Gaming)", next_profile: "Next profile in this mode", recenter: "Re-center the joystick", pause: "Pause or resume output"};
+const TYPE_NAMES = {none: "Nothing", key: "Keyboard", keys: "Keys, by direction", mouse: "Mouse button", mouse_move: "Move the mouse", scroll: "Scroll", drag: "Drag the view (CAD)",
+  pad: "Controller button", pad_axis: "Controller trigger or stick", pad_stick: "Controller stick", command: "Driver command"};
+const KIND_NAMES = {button: "Push button", pressure: "Pressure button", knob: "Knob", trackball: "Trackball", joystick: "Joystick"};
+
+let def, config, live = null, revision = 0;
+let selected = "LHP.L1", tab = "control", stopCapture = null;
+const nodes = {}, turnedAt = {}, angles = {};
+const trail = [], ball = {x: 0, y: 0, trail: []};
+const rates = {};
+let savedLog = [];
+
+// --- Helpers
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k in node) node[k] = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter(c => c != null));
+  return node;
+}
+function shape(tag, attributes, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (parent) parent.append(node);
+  return node;
+}
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+}
+async function send(command, args = {}, done) {
+  try {
+    const reply = await fetch("/api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({command, arguments: args})});
+    const answer = await reply.json();
+    if (!reply.ok) throw new Error(answer.error);
+    if (done) toast(done);
+    return true;
+  } catch (error) {
+    toast(error instanceof TypeError ? "The driver isn't running" : error.message);
+    return false;
+  }
+}
+const info = id => { const [panel, name] = id.split("."); return def.panels[panel].controls[name]; };
+const profile = () => config.profiles.find(p => p.id === config.active[config.mode]);
+const combo = keys => keys && keys.length ? keys.join("+") : "–";
+function turnKeys(ccw, cw) {
+  // "Ctrl+← / →" when both directions hold the same keys.
+  const last = keys => keys.length ? {VolumeDown: "Vol −", VolumeUp: "Vol +"}[keys.at(-1)] || SHORT[keys.at(-1)] || keys.at(-1) : "–";
+  const held = keys => keys.slice(0, -1).map(key => key + "+").join("");
+  return `${held(ccw)}${last(ccw)} / ${held(ccw) === held(cw) ? "" : held(cw)}${last(cw)}`;
+}
+function describe(action) {
+  switch (action.type) {
+    case "none": return "";
+    case "key": return action.keys ? combo(action.keys) : turnKeys(action.ccw, action.cw);
+    case "keys": return [action.up, action.left, action.down, action.right].map(combo).join(" ");
+    case "mouse": return `Mouse ${action.button}`;
+    case "mouse_move": return "Mouse";
+    case "drag": return (action.button === "middle" && {"": "Rotate", Ctrl: "Pan", Shift: "Zoom", Alt: "Roll"}[action.keys.join("+")] || "Drag") + ({left: " ←", right: " →", up: " ↑", down: " ↓"}[action.direction] || "");
+    case "scroll": return (action.keys && action.keys.length ? combo(action.keys) + "+" : "") + (action.horizontal ? "Scroll sideways" : "Scroll");
+    case "pad": return "button" in action ? "Pad " + PAD_NAMES[action.button] : `${PAD_NAMES[action.ccw] || "–"} / ${PAD_NAMES[action.cw] || "–"}`;
+    case "pad_axis": return AXIS_NAMES[action.axis];
+    case "pad_stick": return action.stick === "l" ? "Left stick" : "Right stick";
+    case "command": return {switch_mode: "Switch mode", next_profile: "Next profile", recenter: "Re-center", pause: "Pause"}[action.command];
+  }
+}
+const SHORT = {"Mouse left": "L click", "Mouse right": "R click", "Mouse middle": "M click", "Mouse back": "Back", "Mouse forward": "Forward", "Scroll sideways": "Scroll ↔",
+  PageUp: "PgUp", PageDown: "PgDn", PrintScreen: "PrtSc", Up: "↑", Down: "↓", Left: "←", Right: "→"};
+const short = (text, length) => { text = SHORT[text] || text; return text.length > length ? text.slice(0, length - 1) + "…" : text; };
+
+// --- Drawing
+function visiblePanels() {
+  const on = live ? Object.keys(live.panels) : [];
+  const show = Object.keys(def.panels).filter(p => on.includes(p) || p === selected.split(".")[0]);
+  if (on.some(p => p !== "SEM") || !on.length) show.push("LHP", "RHP");
+  return Object.keys(def.panels).filter(p => show.includes(p));
+}
+let drawn = "";
+const GRADIENTS = `<defs>
+  <linearGradient id="tem-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e2df"/><stop offset="1" stop-color="#cbc7c4"/></linearGradient>
+  <linearGradient id="sem-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6d3bd"/><stop offset="1" stop-color="#b9b59d"/></linearGradient>
+  <radialGradient id="knob" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#d3d7d5"/><stop offset="1" stop-color="#989e9c"/></radialGradient>
+  <radialGradient id="sem-knob" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#bcc4bd"/><stop offset="1" stop-color="#858e88"/></radialGradient>
+  <radialGradient id="steel" cx=".45" cy=".2" r=".9"><stop offset="0" stop-color="#d9d8cf"/><stop offset=".4" stop-color="#96948a"/><stop offset="1" stop-color="#4d4b45"/></radialGradient>
+  <radialGradient id="ball-shade" cx=".6" cy=".3" r=".8"><stop offset="0" stop-color="#5b5b63"/><stop offset=".5" stop-color="#17171b"/><stop offset="1" stop-color="#000"/></radialGradient></defs>`;
+function drawPanels() {
+  const wanted = visiblePanels();
+  drawn = wanted.join();
+  for (const id in nodes) delete nodes[id];
+  $("panels").replaceChildren(...wanted.map((panel, index) => {
+    const svg = shape("svg", {viewBox: `0 0 1000 ${HEIGHT[panel]}`, role: "group", "aria-label": def.panels[panel].title, class: panel === "SEM" ? "sem" : "tem"});
+    if (!index) svg.innerHTML = GRADIENTS;
+    (panel === "SEM" ? drawSemBody : drawTemBody)(svg, panel);
+    for (const id of Object.keys(PLACES)) if (id.startsWith(panel + ".")) drawControl(svg, id);
+    return el("figure", {id: "figure-" + panel}, el("figcaption", {}, def.panels[panel].title, el("span", {class: "soft"})), svg);
+  }));
+  labelControls();
+}
+function drawTemBody(svg, panel) {
+  const body = shape("g", panel === "RHP" ? {transform: "translate(1000 0) scale(-1 1)"} : {}, svg);
+  shape("path", {d: BODY, fill: "url(#tem-body)", stroke: "#a19d9a", "stroke-width": 2}, body);
+  shape("path", {d: PLATE, fill: "#696c6c", stroke: "#505353", "stroke-width": 1.5}, body);
+  for (const [x, y, width, height] of GROUPS[panel]) shape("rect", {class: "outline", x, y, width, height, rx: 32}, svg);
+  for (const [text, x, y] of PRINT[panel]) shape("text", {class: "print", x, y}, svg).textContent = text;
+}
+function drawSemBody(svg) {
+  shape("path", {d: "M42 14 L952 14 Q966 14 968 30 L984 262 Q976 312 910 316 L92 316 Q24 312 16 262 L32 30 Q34 14 42 14 Z", fill: "url(#sem-body)", stroke: "#77735f", "stroke-width": 3}, svg);
+  for (const [text, x] of SEM_GROUPS) shape("text", {class: "sem-text", x, y: 282, "font-weight": 600}, svg).textContent = text;
+}
+function drawControl(svg, id) {
+  const spot = PLACES[id], control = info(id), [panel, name] = id.split(".");
+  const type = {button: "", pressure: "", knob: "knob", trackball: "ball dish", joystick: "stick dish"}[control.kind];
+  const group = shape("g", {class: `control ${type} ${spot.dark ? "dark" : ""}`, tabindex: 0, role: "button", "aria-label": control.label,
+    transform: `translate(${spot.x} ${spot.y})`}, svg);
+  const node = nodes[id] = {group};
+  shape("title", {}, group);
+  let radius = spot.r || 26, text = spot.text;
+  if (control.kind === "knob") {
+    radius = spot.r || 42;
+    if (id !== "RHP.focus_fine") shape("circle", {cy: 5, r: radius + 2, fill: "rgb(0 0 0 / .35)"}, group);
+    shape("circle", {class: "cap", r: radius}, group);
+    node.mark = shape("line", {class: "mark", x1: 0, y1: id === "RHP.focus_coarse" ? -37 : -radius * .45, x2: 0, y2: -radius * .9}, group);
+    if (id === "RHP.focus_coarse") node.prefix = "ring: ";
+    if (panel === "SEM") {
+      const label = SEM_NAMES[name];
+      if (label) shape("text", {class: "sem-text", y: radius + 19}, group).textContent = label;
+      text = [0, radius + (label ? 36 : 21), "middle", 13];
+    }
+  } else if (control.kind === "trackball" || control.kind === "joystick") {
+    const ball = control.kind === "trackball";
+    radius = ball ? 54 : 68;
+    shape("circle", {r: 128, fill: "#dcdad0", stroke: "#54585a", "stroke-width": 1.5}, group);
+    if (ball) shape("circle", {r: 61, fill: "#1d2021"}, group);
+    shape("circle", {class: "cap", r: radius}, group);
+    node.dot = shape("circle", ball ? {class: "speck", r: 6} : {class: "puck", r: 30}, group);
+  } else {
+    if (!GROUPS[panel].some(([x, y, width, height]) => spot.x > x && spot.x < x + width && spot.y > y && spot.y < y + height)) shape("circle", {class: "ring", r: 32}, group);
+    shape("circle", {class: "cap", r: radius}, group);
+    if (spot.sign === "•") shape("circle", {r: 7, fill: "rgb(0 0 0 / .22)", "pointer-events": "none"}, group);
+    else if (spot.sign) shape("text", {class: "sign"}, group).textContent = spot.sign;
+    if (control.kind === "pressure") node.fill = shape("rect", {class: "fill", x: -15, y: 11, width: 0, height: 5, rx: 2.5}, group);
+    if (spot.led) node.led = shape("circle", {class: "led", cx: spot.led[0], cy: spot.led[1], r: 4.5}, group);
+  }
+  shape("circle", {class: "halo", r: radius + 1}, group);
+  node.length = text[3];
+  node.does = shape("text", {class: "does", x: text[0], y: text[1], "text-anchor": text[2]}, group);
+  group.addEventListener("click", () => select(id));
+  group.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(id); } });
+}
+function labelControls() {
+  for (const [id, node] of Object.entries(nodes)) {
+    const action = describe(profile().bindings[id]);
+    node.does.textContent = action && (node.prefix || "") + short(action, node.length);
+    node.group.querySelector("title").textContent = `${info(id).label}: ${action || "nothing"}`;
+    node.group.classList.toggle("selected", id === selected);
+  }
+}
+function select(id) {
+  selected = id;
+  showTab("control");
+  if (visiblePanels().join() !== drawn) drawPanels(); else labelControls();
+  drawControlTab();
+}
+
+// --- Control tab
+const KEY_FROM_CODE = {ControlLeft: "Ctrl", ControlRight: "Ctrl", ShiftLeft: "Shift", ShiftRight: "Shift", AltLeft: "Alt", AltRight: "Alt", MetaLeft: "Win", MetaRight: "Win",
+  Escape: "Esc", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]", Backslash: "\\",
+  Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/", Backquote: "`", NumpadMultiply: "NumMultiply", NumpadAdd: "NumAdd", NumpadSubtract: "NumSubtract",
+  NumpadDecimal: "NumDecimal", NumpadDivide: "NumDivide", NumpadEnter: "Enter", AudioVolumeUp: "VolumeUp", AudioVolumeDown: "VolumeDown", AudioVolumeMute: "VolumeMute",
+  MediaPlayPause: "PlayPause", MediaTrackNext: "NextTrack", MediaTrackPrevious: "PreviousTrack"};
+function keyName(event) {
+  const code = event.code;
+  const name = KEY_FROM_CODE[code] || code.replace(/^Key(?=[A-Z]$)|^Digit(?=\d$)/, "").replace(/^Numpad(?=\d$)/, "Num");
+  return def.keys.includes(name) ? name : null;
+}
+function capture(button, done) {
+  if (stopCapture) stopCapture();
+  let keys = [];
+  button.classList.add("listening");
+  button.textContent = "Press the keys…";
+  const down = event => {
+    event.preventDefault(); event.stopPropagation();
+    const key = keyName(event);
+    if (key && !keys.includes(key) && keys.length < 5) keys.push(key);
+    if (keys.length) button.textContent = combo(keys);
+  };
+  const up = event => { event.preventDefault(); if (keys.length) { stop(); done(keys); } };
+  const stop = () => {
+    removeEventListener("keydown", down, true); removeEventListener("keyup", up, true); removeEventListener("blur", cancel);
+    button.classList.remove("listening"); stopCapture = null;
+  };
+  const cancel = () => { stop(); drawControlTab(); };
+  addEventListener("keydown", down, true); addEventListener("keyup", up, true); addEventListener("blur", cancel);
+  stopCapture = stop;
+}
+function field(label, input) { return el("label", {class: "field"}, el("span", {}, label), input); }
+function choice(options, value, change) {
+  const list = el("select", {onchange: () => change(list.value)}, ...options.map(([v, text]) => el("option", {value: v}, text)));
+  list.value = value;
+  return list;
+}
+function tick(label, value, change) {
+  const box = el("input", {type: "checkbox", checked: value, onchange: () => change(box.checked)});
+  return el("label", {class: "check"}, box, label);
+}
+function slider(label, value, low, high, step, change, show = v => v) {
+  const text = el("output", {}, String(show(value)));
+  const range = el("input", {type: "range", min: low, max: high, step, value, oninput: () => { text.textContent = show(+range.value); }, onchange: () => change(+range.value)});
+  return el("label", {class: "field"}, el("span", {}, label + " ", text), range);
+}
+function keyField(label, keys, change) {
+  const button = el("button", {onclick: () => capture(button, change)}, combo(keys));
+  const more = choice([["", "More…"], ...def.keys.map(k => [k, k])], "", key => { if (key) change([...keys, key].filter((k, i, all) => all.indexOf(k) === i).slice(0, 5)); });
+  more.style.width = "88px";
+  more.setAttribute("aria-label", "Add a key by name");
+  return el("div", {class: "field"}, el("span", {}, label), el("div", {class: "keys"}, button, more, el("button", {title: "Clear", "aria-label": "Clear " + label, onclick: () => change([])}, "×")));
+}
+function drawControlTab() {
+  if (stopCapture) stopCapture();
+  const id = selected, control = info(id), action = profile().bindings[id], [panel, name] = id.split(".");
+  const choices = def.defaults[control.kind];
+  const save = next => {
+    profile().bindings[id] = next;
+    labelControls(); drawControlTab();
+    send("set_binding", {profile: profile().id, control: id, action: next}, "Saved");
+  };
+  const put = change => save({...action, ...change});
+  const types = Object.keys(choices).filter(t => config.mode === "game" || !t.startsWith("pad") || t === action.type);
+  const heading = [
+    el("h2", {}, control.label),
+    el("p", {class: "soft"}, `${KIND_NAMES[control.kind]} on the ${def.panels[panel].title}, in “${profile().name}”`),
+    field("Does", choice([["none", TYPE_NAMES.none], ...types.map(t => [t, TYPE_NAMES[t]])], action.type, type => {
+      const next = type === "none" ? {type} : {type, ...structuredClone(choices[type])};
+      if (control.kind === "knob" && "counts" in next) next.counts = control.counts;
+      save(next);
+    })),
+  ];
+  const body = [], lights = [];
+  const invert = () => [tick("Reverse left / right", action.invert_x, v => put({invert_x: v})), tick("Reverse up / down", action.invert_y, v => put({invert_y: v}))];
+  const padChoices = def.pad_buttons.map(b => [b, PAD_NAMES[b]]);
+  switch (action.type) {
+    case "key":
+      if (action.keys) body.push(keyField("Keys", action.keys, keys => put({keys})));
+      else body.push(keyField("Turn left", action.ccw, ccw => put({ccw})), keyField("Turn right", action.cw, cw => put({cw})));
+      break;
+    case "keys":
+      for (const side of ["up", "down", "left", "right"]) body.push(keyField(side[0].toUpperCase() + side.slice(1), action[side], keys => put({[side]: keys})));
+      body.push(slider("Press at", action.press, .05, .95, .05, press => put({press}), v => Math.round(v * 100) + "%"));
+      break;
+    case "mouse": body.push(field("Button", choice(def.mouse_buttons.map(b => [b, b[0].toUpperCase() + b.slice(1)]), action.button, button => put({button})))); break;
+    case "pad":
+      if ("button" in action) body.push(field("Button", choice(padChoices, action.button, button => put({button}))));
+      else body.push(field("Turn left", choice([["", "Nothing"], ...padChoices], action.ccw, ccw => put({ccw}))), field("Turn right", choice([["", "Nothing"], ...padChoices], action.cw, cw => put({cw}))));
+      break;
+    case "pad_axis": body.push(field("Moves", choice(def.pad_axes.map(a => [a, AXIS_NAMES[a]]), action.axis, axis => put({axis})))); break;
+    case "pad_stick":
+      body.push(field("Stick", choice([["l", "Left stick"], ["r", "Right stick"]], action.stick, stick => put({stick}))));
+      if ("gain" in action) body.push(slider("Sensitivity", action.gain, .02, .6, .02, gain => put({gain}), v => Math.round(v * 100)));
+      body.push(...invert());
+      break;
+    case "command": body.push(field("Command", choice(def.commands.map(c => [c, COMMAND_NAMES[c]]), action.command, command => put({command})))); break;
+    case "mouse_move":
+      if ("gain" in action) body.push(slider("Speed", action.gain, .5, 20, .5, gain => put({gain})), slider("Acceleration", action.acceleration, 0, 1, .05, acceleration => put({acceleration})));
+      else body.push(slider("Speed", action.speed, 100, 3000, 100, speed => put({speed})));
+      body.push(...invert());
+      break;
+    case "drag":
+      if (action.direction) body.push(field(control.kind === "knob" ? "Turning right drags" : "Direction", choice(["left", "right", "up", "down"].map(d => [d, d[0].toUpperCase() + d.slice(1)]), action.direction, direction => put({direction}))));
+      body.push(field("Mouse button", choice(def.mouse_buttons.map(b => [b, b[0].toUpperCase() + b.slice(1)]), action.button, button => put({button}))),
+        keyField("While holding", action.keys, keys => put({keys})),
+        "pixels" in action ? slider("Sensitivity:", action.pixels, .1, 5, .1, pixels => put({pixels}), v => `${v} pixels per count`) : slider("Speed", action.speed, 50, 2000, 50, speed => put({speed})));
+      if ("invert_x" in action) body.push(...invert());
+      body.push(el("p", {class: "soft"}, "Holds the mouse button and moves the pointer, then puts the pointer back. In SolidWorks the middle button rotates, with Ctrl it pans, with Shift it zooms and with Alt it rolls. Keep the pointer over the model."));
+      break;
+    case "scroll":
+      if ("amount" in action) {
+        body.push(slider("Lines per step", action.amount / 120, .25, 5, .25, v => put({amount: v * 120})), keyField("While holding", action.keys, keys => put({keys})),
+          tick("Scroll sideways", action.horizontal, horizontal => put({horizontal})), tick("Reverse", action.invert, v => put({invert: v})));
+      } else {
+        body.push("gain" in action ? slider("Speed", action.gain, 5, 120, 5, gain => put({gain})) : slider("Speed", action.speed, 100, 5000, 100, speed => put({speed})), ...invert());
+      }
+  }
+  if ("counts" in action) {
+    const steps = [...new Set([200, 150, 100, 80, 60, 50, 40, 30, 25, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1, action.counts])].sort((a, b) => b - a);
+    body.push(slider("Sensitivity:", steps.indexOf(action.counts), 0, steps.length - 1, 1, i => put({counts: steps[i]}), i => steps[i] === 1 ? "highest, a step every count" : `a step every ${steps[i]} counts`),
+      el("p", {class: "soft"}, "Move left to turn the knob further for each step." + (config.mode === "cad" && action.type === "key" ? " How far the view turns per key press is set in the CAD program. For smooth turning, choose “Drag the view” instead." : "")));
+  }
+  if ("threshold" in action) body.push(slider("Press at", action.threshold, 1, 15, 1, threshold => put({threshold}), v => `${v} of 15`));
+  if (action.type.startsWith("pad") && config.mode !== "game") body.push(el("p", {class: "soft"}, "Controller actions only work in Gaming mode."));
+  const channels = def.panels[panel].leds[name];
+  if (channels) {
+    const led = profile().leds[id] || {idle: "off", pressed: "off"};
+    const colors = ["off", ...Object.keys(channels)].map(c => [c, c[0].toUpperCase() + c.slice(1)]);
+    const change = part => {
+      profile().leds[id] = {...led, ...part};
+      drawControlTab();
+      send("set_led", {profile: profile().id, control: id, led: profile().leds[id]}, "Saved");
+    };
+    lights.push(el("h3", {}, "LED"), field("Normally", choice(colors, led.idle, idle => change({idle}))), field("While pressed", choice(colors, led.pressed, pressed => change({pressed}))));
+    if (!config.settings.leds_enabled) lights.push(el("p", {}, "These colors aren't used yet, because LED control is off."),
+      el("button", {class: "main", onclick: () => { config.settings.leds_enabled = true; drawControlTab(); send("set_settings", {settings: {leds_enabled: true}}, "LED control is on"); }}, "Turn on LED control"));
+    const state = live && live.panels[panel];
+    if (state && state.leds.error) lights.push(el("p", {}, state.leds.error), el("button", {onclick: () => send("retry_leds")}, "Try again"));
+  }
+  $("tab-control").replaceChildren(...[heading, body, lights].filter(part => part.length).map(part => el("div", {}, ...part)));
+}
+
+// --- Settings tab
+function drawSettings() {
+  const settings = config.settings, set = part => { Object.assign(settings, part); return send("set_settings", {settings: part}, "Saved"); };
+  $("tab-settings").replaceChildren(el("div", {},
+    el("h3", {}, "Joystick"),
+    el("p", {class: "soft"}, `Full tilt: ${settings.range_x} counts sideways, ${settings.range_y} counts up and down.`),
+    el("div", {id: "calibration"}),
+    slider("Deadzone", settings.deadzone, 0, .4, .01, deadzone => set({deadzone}), v => Math.round(v * 100) + "%")), el("div", {},
+    el("h3", {}, "LEDs"),
+    el("p", {class: "soft"}, "The LEDs follow the colors set for each control only while the driver controls them."),
+    tick("Show the panels' LEDs in the drawing", settings.leds_read, leds_read => set({leds_read})),
+    tick("Control the LEDs", settings.leds_enabled, leds_enabled => set({leds_enabled})),
+    el("div", {id: "led-status"}),
+    field("Label lights", choice([["unchanged", "Leave as they are"], ["on", "On"], ["off", "Off"]], settings.label_light, label_light => set({label_light})))), el("div", {},
+    el("h3", {}, "Game controllers in Windows"),
+    el("div", {id: "controllers"})),
+  );
+  settingsKey = "";
+  updateSettings();
+}
+let settingsKey = "";
+function updateSettings() {
+  if (tab !== "settings" || !live) return;
+  const key = JSON.stringify([live.calibration, Object.entries(live.panels).map(([p, v]) => [p, v.leds.status, v.leds.error, v.leds.on]), live.pad.on, live.pad.number, live.controllers, live.led_note, config.settings.leds_enabled]);
+  if (key === settingsKey) return;
+  settingsKey = key;
+  const reach = live.calibration;
+  $("calibration").replaceChildren(...(reach ? [
+    el("p", {}, "Push the stick all the way in every direction, then let it return to the center."),
+    el("p", {class: "mono"}, `Left ${reach.left}  Right ${reach.right}  Up ${reach.up}  Down ${reach.down}`),
+    el("div", {class: "row"}, el("button", {class: "main", onclick: () => send("calibrate_finish", {}, "Calibration saved")}, "Finish"), el("button", {onclick: () => send("calibrate_cancel")}, "Cancel")),
+  ] : [el("button", {disabled: !live.panels.RHP, onclick: () => send("calibrate_start")}, "Calibrate joystick"), el("p", {class: "soft"}, "Start with the stick released.")]));
+  const words = {off: "off", checking: "asking the panel…", ready: config.settings.leds_enabled ? "controlled by the driver" : "reading only", error: "stopped", unsupported: "no known LEDs"};
+  $("led-status").replaceChildren(...Object.entries(live.panels).map(([p, v]) => el("p", {}, `${def.panels[p].title}: ${words[v.leds.status]}${v.leds.error ? ". " + v.leds.error : ""}`)),
+    ...(Object.values(live.panels).some(v => v.leds.error) ? [el("button", {onclick: () => send("retry_leds")}, "Try again")] : []));
+  const list = live.controllers.map(n => el("tr", {}, el("td", {}, `Controller ${n + 1}`), el("td", {}, live.pad.on && n === live.pad.number ? "FEI panels" : live.pad.on && live.pad.number === null ? "Not identified" : "Another controller")));
+  $("controllers").replaceChildren(list.length ? el("table", {}, ...list) : el("p", {}, "None connected."),
+    el("p", {class: "soft"}, "The panels appear as a controller only in Gaming mode, with a profile that uses controller buttons. Many games listen only to controller 1."));
+}
+
+// --- Live tab
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function drawLive() {
+  if (tab !== "live" || !live) return;
+  const lines = css("--line"), ink = css("--ink"), accent = css("--accent"), soft = css("--soft");
+  let ctx = $("stick").getContext("2d");
+  const half = 170, rx = config.settings.range_x, ry = config.settings.range_y, sx = 130 / rx, sy = 130 / ry;
+  const frame = () => {
+    ctx.clearRect(0, 0, 340, 340); ctx.strokeStyle = lines; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(half, 0); ctx.lineTo(half, 340); ctx.moveTo(0, half); ctx.lineTo(340, half); ctx.stroke();
+  };
+  const path = (points, color) => {
+    ctx.lineWidth = 3; ctx.strokeStyle = color;
+    for (let i = 1; i < points.length; i++) {
+      ctx.globalAlpha = i / points.length;
+      ctx.beginPath(); ctx.moveTo(...points[i - 1]); ctx.lineTo(...points[i]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  };
+  const dot = (x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  frame();
+  ctx.beginPath(); ctx.arc(half, half, 130, 0, 7); ctx.stroke();
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = soft; ctx.beginPath(); ctx.arc(half, half, Math.max(1, 130 * config.settings.deadzone), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  path(trail.map(([x, y]) => [half + x * sx, half - y * sy]), accent);
+  if (live.stick) dot(half + live.stick.x * sx, half - live.stick.y * sy, 9, ink);
+  ctx = $("ball").getContext("2d");
+  frame();
+  const last = ball.trail.at(-1) || [0, 0], shift = v => half + v * 2;
+  path(ball.trail.map(([x, y]) => [shift(x - last[0]), shift(y - last[1])]), accent);
+  dot(half, half, 9, ink);
+  const s = live.stick;
+  $("stick-text").textContent = s ? `Position ${s.x}, ${s.y}   Output ${Math.round(s.out_x * 100)}%, ${Math.round(s.out_y * 100)}%` : "The right TEM panel isn't connected.";
+  $("held").textContent = live.paused ? "Paused" : [...live.held.map(([kind, name]) => kind === "mouse" ? `Mouse ${name}` : kind === "pad" ? `Pad ${PAD_NAMES[name]}` : name),
+    ...(live.pad.state ? Object.entries(live.pad.state[1]).filter(([, v]) => v).map(([axis, v]) => `${axis.toUpperCase()} ${Math.round(v * 100)}%`) : [])].join("  ") || "Nothing held";
+  $("record").textContent = live.recording ? "Stop recording" : "Record reports";
+  $("record-text").textContent = live.recording ? `Recording to ${live.recording}` : "";
+  const now = performance.now();
+  $("raw").replaceChildren(...Object.entries(live.panels).map(([p, v]) => {
+    const rate = rates[p] ||= {count: v.reports, at: now, value: 0};
+    if (now - rate.at > 1000) { rate.value = Math.round(Math.max(0, v.reports - rate.count) * 1000 / (now - rate.at)); rate.count = v.reports; rate.at = now; }
+    return el("div", {}, el("p", {}, `${def.panels[p].title}: ${rate.value} per second, ${v.lost} lost`),
+      el("p", {class: "mono"}, v.raw ? v.raw.map(b => b.toString(16).padStart(2, "0")).join(" ") : "Nothing received yet"),
+      v.leds.status === "ready" ? el("p", {class: "soft"}, `LED channels on: ${v.leds.on.join(", ") || "none"}`) : "",
+      v.leds.trace.length ? el("p", {class: "mono soft"}, "Last LED command and answer:", el("br"), v.leds.trace[0], el("br"), v.leds.trace[1] || "") : "");
+  }));
+}
+function eventText(event) {
+  if (event.kind === "status") return [def.panels[event.panel].title, event.value];
+  const label = `${info(event.panel + "." + event.control).label}`;
+  const signed = v => (v > 0 ? "+" : "") + v;
+  switch (event.kind) {
+    case "button": return [label, event.value ? "pressed" : "released"];
+    case "pressure": return [label, `${event.value} of 15`];
+    case "knob": return [label, signed(event.value)];
+    case "trackball": return [label, event.value.map(signed).join(", ")];
+    default: return [label, `at ${event.value.join(", ")}`];
+  }
+}
+function takeEvents(events) {
+  let sketchX = 0, sketchY = 0;
+  for (const event of events) {
+    const id = `${event.panel}.${event.control}`;
+    if (event.kind === "knob") { turnedAt[id] = performance.now(); angles[id] = (angles[id] || 0) + event.value * 12; }
+    if (event.kind === "knob" && tab === "sketch" && def.sketch_knobs[id]) {
+      if (def.sketch_knobs[id] === "x") sketchX += event.value; else sketchY += event.value;
+    }
+    if (tab === "sketch") driveStage(id, event.value);
+    if (event.kind === "trackball") {
+      turnedAt[id] = performance.now(); ball.x += event.value[0]; ball.y += event.value[1];
+      ball.trail.push([ball.x, ball.y]); if (ball.trail.length > 150) ball.trail.shift();
+    }
+    if (event.kind === "joystick") { trail.push(event.value); if (trail.length > 150) trail.shift(); }
+    if ($("touch").checked && tab === "control" && id !== selected && event.control && !stopCapture) {
+      const moved = event.kind === "joystick" ? Math.hypot(...event.value) > 25 : event.kind === "button" ? event.value : event.kind === "pressure" ? event.value > 3 : true;
+      if (moved) select(id);
+    }
+    savedLog.push(event);
+  }
+  savedLog = savedLog.slice(-400);
+  if (sketchX || sketchY) drawSketch(sketchX, sketchY);
+  if (events.length) drawLog();
+}
+function drawLog() {
+  if (tab !== "live") return;
+  const box = $("log"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  const movement = $("log-motion").checked;
+  const rows = [];
+  for (const event of savedLog) {
+    const moving = ["knob", "trackball", "joystick", "pressure"].includes(event.kind);
+    if (moving && !movement) continue;
+    const time = new Date(event.time * 1000);
+    rows.push(el("div", {}, el("span", {class: "soft"}, time.toTimeString().slice(3, 8) + "." + String(time.getMilliseconds()).padStart(3, "0")), ...eventText(event).map(t => el("span", {}, t))));
+  }
+  box.replaceChildren(...rows.slice(-150));
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+// --- Electron Sketch
+const pen = {x: 600, y: 320, speed: 2};
+function drawSketch(right, up) {
+  const canvas = $("sketch"), ctx = canvas.getContext("2d");
+  ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#33393b";
+  ctx.beginPath(); ctx.moveTo(pen.x, pen.y);
+  pen.x = Math.max(3, Math.min(canvas.width - 3, pen.x + right * pen.speed));
+  pen.y = Math.max(3, Math.min(canvas.height - 3, pen.y - up * pen.speed));
+  ctx.lineTo(pen.x, pen.y); ctx.stroke();
+  placePen(); showNextStroke();
+}
+// "MCEM" as one line without lifting the pen. Every stroke needs only one knob: u, d, l, r and a length.
+const TRACE = (() => {
+  const m = "u300 r95 d150 u150 r95 d300", c = "u300 r190 l190 d300 r190", e = "u150 r140 l140 u150 r190 l190 d300 r190";
+  const points = [[115, 470]];
+  for (const stroke of [m, c, e, m].join(" r70 ").split(" ")) {
+    const [x, y] = points.at(-1), length = +stroke.slice(1);
+    points.push({u: [x, y - length], d: [x, y + length], l: [x - length, y], r: [x + length, y]}[stroke[0]]);
+  }
+  return points;
+})();
+let traceAt = 0;  // Strokes finished; 0 or more only while tracing.
+function toggleTrace() {
+  const on = $("sketch-guide").hasAttribute("hidden");
+  $("sketch-guide").toggleAttribute("hidden", !on);
+  $("sketch-trace").setAttribute("aria-pressed", on);
+  if (on) {  // Start on a clean sheet, with the pen where the line begins.
+    $("sketch").getContext("2d").clearRect(0, 0, 1200, 640);
+    [pen.x, pen.y] = TRACE[0]; traceAt = 0;
+    $("sketch-guide").firstElementChild.setAttribute("points", TRACE.join(" "));
+  }
+  placePen(); showNextStroke();
+}
+function showNextStroke() {
+  const on = !$("sketch-guide").hasAttribute("hidden");
+  $("sketch-next").hidden = !on;
+  if (!on) return;
+  while (traceAt < TRACE.length - 1 && Math.hypot(pen.x - TRACE[traceAt + 1][0], pen.y - TRACE[traceAt + 1][1]) < 8) traceAt++;
+  if (traceAt === TRACE.length - 1) { $("sketch-next").textContent = "Done. Press Trace MCEM to hide the guide, then save the picture."; return; }
+  const dx = TRACE[traceAt + 1][0] - pen.x, dy = TRACE[traceAt + 1][1] - pen.y;
+  const side = Math.abs(dx) > Math.abs(dy);
+  $("sketch-next").textContent = `Stroke ${traceAt + 1} of ${TRACE.length - 1}: ${side ? "X" : "Y"} knob, ${side ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")}`;
+}
+function placePen() {
+  const canvas = $("sketch"), guide = $("sketch-guide").style;
+  guide.left = canvas.offsetLeft + "px"; guide.top = canvas.offsetTop + "px"; guide.width = canvas.clientWidth + "px"; guide.height = canvas.clientHeight + "px";
+  $("pen").style.left = canvas.offsetLeft + pen.x / canvas.width * canvas.clientWidth + "px";
+  $("pen").style.top = canvas.offsetTop + pen.y / canvas.height * canvas.clientHeight + "px";
+}
+function savePicture(canvas, name) {
+  const copy = el("canvas", {width: canvas.width, height: canvas.height}), ctx = copy.getContext("2d");
+  ctx.fillStyle = "#d9ddd6"; ctx.fillRect(0, 0, copy.width, copy.height); ctx.drawImage(canvas, 0, 0);
+  copy.toBlob(blob => {
+    const link = el("a", {href: URL.createObjectURL(blob), download: name});
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  });
+}
+// A pretend stage. Positions are in µm from the center.
+const REACH = 1000, SPEEDS = [25, 50, 100, 200, 400, 800], GRID = {1: 200, 4: 50, 10: 20};
+const stage = {x: 0, y: 0, speed: 200, zoom: 1, drive: "joystick", trace: true, tracks: [[[0, 0]]], places: [], goal: null, jog: {}, changed: true, last: 0};
+function moveStage(right, up) {
+  let x = stage.x + right, y = stage.y + up;
+  const far = Math.hypot(x, y) / REACH;
+  if (far > 1) { x /= far; y /= far; }
+  if (x === stage.x && y === stage.y) return;
+  stage.x = x; stage.y = y; stage.changed = true;
+  if (!stage.trace) return;
+  const track = stage.tracks.at(-1), end = track.at(-1);
+  if (Math.hypot(x - end[0], y - end[1]) >= 1) {
+    track.push([x, y]);
+    if (track.length === 2) stageButtons();
+  }
+}
+// Trackball movement and the speed buttons. The joystick is read in stageStep.
+function driveStage(id, value) {
+  const [minus, plus] = stage.drive === "joystick" ? ["RHP.joy_minus", "RHP.joy_plus"] : ["LHP.trackball_minus", "LHP.trackball_plus"];
+  if (id === minus && value) changeSpeed(-1);
+  if (id === plus && value) changeSpeed(1);
+  if (id === "LHP.trackball" && stage.drive === "trackball") {
+    stage.goal = null; moveStage(value[0] * stage.speed / 100, -value[1] * stage.speed / 100);
+  }
+}
+function setDrive(drive) {
+  stage.drive = drive;
+  for (const button of document.querySelectorAll("[data-drive]")) button.setAttribute("aria-pressed", button.dataset.drive === drive);
+  if (tab === "sketch") holdKnobs();
+}
+function stageStep(now) {
+  if (tab !== "sketch") return;
+  requestAnimationFrame(stageStep);
+  const seconds = Math.min(.1, (now - stage.last) / 1000);
+  stage.last = now;
+  const jog = stage.jog, stick = stage.drive === "joystick" && live && live.stick;
+  let x = (jog.ArrowRight ? 1 : 0) - (jog.ArrowLeft ? 1 : 0), y = (jog.ArrowUp ? 1 : 0) - (jog.ArrowDown ? 1 : 0);
+  if (stick) { const size = Math.hypot(stick.out_x, stick.out_y); x += stick.out_x * size; y += stick.out_y * size; }
+  if (x || y) { stage.goal = null; moveStage(x * stage.speed * seconds, y * stage.speed * seconds); }
+  else if (stage.goal) {
+    const dx = stage.goal.x - stage.x, dy = stage.goal.y - stage.y, left = Math.hypot(dx, dy), part = Math.min(1, 800 * seconds / (left || 1));
+    moveStage(dx * part, dy * part);
+    if (part === 1) stage.goal = null;
+  }
+  if (stage.changed) drawStage();
+}
+function drawStage() {
+  const canvas = $("stage-map"), size = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1));
+  if (!size) return;
+  stage.changed = false;
+  if (canvas.width !== size) canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d"), unit = canvas.width / canvas.clientWidth;
+  const scale = size / 2 / 990 * stage.zoom, midX = stage.zoom > 1 ? stage.x : 0, midY = stage.zoom > 1 ? stage.y : 0;
+  const px = x => size / 2 + (x - midX) * scale, py = y => size / 2 - (y - midY) * scale;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "#fffbf0"; ctx.beginPath(); ctx.arc(px(0), py(0), 1003 * scale, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#808080"; ctx.lineWidth = Math.max(1, Math.round(unit)); ctx.beginPath();
+  const gap = GRID[stage.zoom], half = 990 / stage.zoom;
+  const lines = middle => { const list = []; for (let v = Math.ceil((middle - half) / gap) * gap; v <= middle + half; v += gap) if (Math.abs(v) < REACH) list.push(v); return list; };
+  for (const v of lines(midX)) { const end = Math.sqrt(975 ** 2 - Math.min(975, Math.abs(v)) ** 2), at = Math.round(px(v)) + .5; ctx.moveTo(at, py(end)); ctx.lineTo(at, py(-end)); }
+  for (const v of lines(midY)) { const end = Math.sqrt(975 ** 2 - Math.min(975, Math.abs(v)) ** 2), at = Math.round(py(v)) + .5; ctx.moveTo(px(-end), at); ctx.lineTo(px(end), at); }
+  ctx.stroke();
+  ctx.strokeStyle = "#008080"; ctx.lineWidth = 1.5 * unit; ctx.lineJoin = "round"; ctx.beginPath();
+  stage.tracks.forEach((track, i) => {
+    ctx.moveTo(px(track[0][0]), py(track[0][1]));
+    for (const [x, y] of track) ctx.lineTo(px(x), py(y));
+    if (stage.trace && i === stage.tracks.length - 1) ctx.lineTo(px(stage.x), py(stage.y));
+  });
+  ctx.stroke();
+  ctx.fillStyle = "#000"; ctx.font = `${12 * unit}px Tahoma, sans-serif`;
+  stage.places.forEach((place, i) => {
+    const x = px(place.x), y = py(place.y);
+    ctx.fillRect(x - 2 * unit, y - 2 * unit, 4 * unit, 4 * unit); ctx.fillText(i + 1, x + 4 * unit, y - 4 * unit);
+  });
+  ctx.strokeStyle = "#0000ff"; ctx.lineWidth = 3 * unit; ctx.beginPath();
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(px(stage.x) + 3 * x * unit, py(stage.y) + 3 * y * unit); ctx.lineTo(px(stage.x) + 10 * x * unit, py(stage.y) + 10 * y * unit); }
+  ctx.stroke();
+  const at = $("stage-at").children;
+  at[0].textContent = `X ${stage.x.toFixed(1)}\u2003Y ${stage.y.toFixed(1)} µm`; at[1].textContent = `Grid ${gap} µm`;
+}
+function stageButtons() {
+  const chosen = $("stage-list").selectedIndex >= 0;
+  for (const name of ["go", "update", "delete", "enter"]) $("stage-" + name).disabled = !chosen;
+  $("stage-find").disabled = !stage.places.some(p => p.name);
+  $("stage-clear").disabled = !stage.tracks.some(t => t.length > 1);
+  $("stage-tracks").setAttribute("aria-pressed", stage.trace);
+}
+function listPlaces(chosen) {
+  $("stage-list").replaceChildren(...stage.places.map((p, i) => el("option", {}, `${i + 1}.   (${p.x.toFixed(1)})   (${p.y.toFixed(1)})   ${p.name}`.replaceAll(" ", "\u00a0"))));
+  $("stage-list").selectedIndex = Math.min(chosen, stage.places.length - 1);
+  stage.changed = true; stageButtons();
+}
+function changeSpeed(step) {
+  stage.speed = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(stage.speed) + step))];
+  $("stage-speed").querySelector("select").value = stage.speed;
+}
+function setUpStage() {
+  const chosen = () => $("stage-list").selectedIndex, here = () => ({x: stage.x, y: stage.y}), box = $("stage-name");
+  $("stage-list").onchange = () => { box.value = stage.places[chosen()].name; stageButtons(); };
+  $("stage-go").onclick = () => { stage.goal = stage.places[chosen()]; };
+  $("stage-add").onclick = () => { stage.places.push({...here(), name: ""}); box.value = ""; listPlaces(stage.places.length - 1); };
+  $("stage-update").onclick = () => { Object.assign(stage.places[chosen()], here()); listPlaces(chosen()); };
+  $("stage-delete").onclick = () => { const i = chosen(); stage.places.splice(i, 1); listPlaces(i); box.value = stage.places[chosen()]?.name || ""; };
+  box.form.onsubmit = event => { event.preventDefault(); stage.places[chosen()].name = box.value.trim(); listPlaces(chosen()); };
+  $("stage-find").onclick = () => {
+    const wanted = box.value.trim().toLowerCase(), i = stage.places.findIndex(p => p.name && p.name.toLowerCase().includes(wanted));
+    if (wanted && i >= 0) { $("stage-list").selectedIndex = i; stageButtons(); } else toast("No position with that name");
+  };
+  $("stage-tracks").onclick = () => {
+    if (stage.trace) stage.tracks.at(-1).push([stage.x, stage.y]); else stage.tracks.push([[stage.x, stage.y]]);
+    stage.trace = !stage.trace; stage.changed = true; stageButtons();
+  };
+  $("stage-clear").onclick = () => { stage.tracks = [[[stage.x, stage.y]]]; stage.changed = true; stageButtons(); };
+  $("stage-zoom").onclick = () => { stage.zoom = {1: 4, 4: 10, 10: 1}[stage.zoom]; stage.changed = true; };
+  $("stage-size").onclick = () => {
+    const big = $("sketches").classList.toggle("big");
+    $("stage-size").textContent = big ? "▶" : "◀";
+    $("stage-size").setAttribute("aria-label", big ? "Make this panel smaller" : "Make this panel larger");
+    stage.changed = true; placePen();
+  };
+  $("stage-save").onclick = () => savePicture($("stage-map"), "stage-tracks.png");
+  $("stage-map").onkeydown = event => { if (event.key.startsWith("Arrow")) { event.preventDefault(); stage.jog[event.key] = true; } };
+  $("stage-map").onkeyup = event => { delete stage.jog[event.key]; };
+  $("stage-map").onblur = () => { stage.jog = {}; };
+  $("stage-speed").append(field("Speed", choice(SPEEDS.map(s => [s, `${s} µm per second`]), stage.speed, speed => { stage.speed = +speed; })));
+  for (const button of document.querySelectorAll("[data-drive]")) button.onclick = () => setDrive(button.dataset.drive);
+  setDrive(stage.drive);
+  stageButtons();
+}
+// The driver goes back to normal by itself if these messages stop.
+let sketchTimer;
+function holdKnobs() {
+  clearInterval(sketchTimer);
+  const on = tab === "sketch" && !document.hidden;
+  const say = () => { if (live) send("sketch", {on, drive: stage.drive}); };
+  say();
+  if (on) sketchTimer = setInterval(say, 2000);
+}
+
+// --- Live updates
+function updateHeader() {
+  for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", button.dataset.mode === config.mode);
+  $("profile").replaceChildren(...config.profiles.filter(p => p.mode === config.mode).map(p => el("option", {value: p.id}, p.name)));
+  $("profile").value = profile().id;
+}
+function updateNotices() {
+  const notes = [];
+  if (!live) notes.push("The program isn't running, so the panels do nothing. Start it again and this page reconnects by itself.");
+  else {
+    if (live.paused) notes.push("Output is paused. The panels are still shown here, but nothing is sent to the PC.");
+    if (live.pad.error) notes.push(live.pad.error + ". Gaming mode needs the ViGEmBus driver: github.com/nefarius/ViGEmBus/releases. Install it, then restart this program.");
+    if (live.pad.on && live.pad.others.length) notes.push(`Another Xbox controller was connected first, so the panels may not be controller 1. If a game ignores them, unplug the other controller, switch to PC control and back to Gaming, then plug it in again.`);
+    if (live.led_note) notes.push(live.led_note);
+    if (!Object.keys(live.panels).length) notes.push("No panel found. Check the USB cable and close other panel scripts.");
+  }
+  const key = notes.join("|");
+  if ($("notices").dataset.key !== key) { $("notices").dataset.key = key; $("notices").replaceChildren(...notes.map(n => el("div", {}, n))); }
+}
+let queued = false;
+async function receive(state) {
+  live = state;
+  if (state.revision !== revision) {
+    revision = state.revision;
+    const before = JSON.stringify(config);
+    config = await (await fetch("/api/config")).json();
+    if (JSON.stringify(config) !== before) refresh();
+  }
+  takeEvents(state.events);
+  if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); }
+}
+function paint() {
+  updateNotices();
+  $("pause").textContent = live && live.paused ? "Resume output" : "Pause output";
+  $("pause").setAttribute("aria-pressed", !!(live && live.paused));
+  const chips = Object.entries(def.panels).map(([p, v]) => [v.title.replace(" panel", ""), !!(live && live.panels[p])]);
+  const key = JSON.stringify(chips);
+  if ($("chips").dataset.key !== key) {
+    $("chips").dataset.key = key;
+    $("chips").replaceChildren(...chips.map(([text, on]) => el("span", {class: "chip" + (on ? " on" : "")}, `${text}${on ? "" : " not found"}`)));
+  }
+  if (visiblePanels().join() !== drawn) drawPanels();
+  const now = performance.now(), pressed = new Set(live ? live.pressed : []);
+  for (const [id, node] of Object.entries(nodes)) {
+    const [panel, name] = id.split("."), state = live && live.panels[panel], kind = info(id).kind;
+    let active = !!state && !!state.levels[name];
+    if (kind === "knob" || kind === "trackball") active = now - (turnedAt[id] || -1e9) < 180;
+    if (kind === "joystick") active = !!(live && live.stick && (live.stick.out_x || live.stick.out_y));
+    node.group.classList.toggle("active", active);
+    if (node.fill) node.fill.setAttribute("width", state ? 30 * Math.min(1, state.levels[name] / 15) : 0);
+    if (node.mark) node.mark.setAttribute("transform", `rotate(${angles[id] || 0})`);
+    if (kind === "joystick" && live && live.stick) node.dot.setAttribute("transform", `translate(${30 * Math.max(-1, Math.min(1, live.stick.x / config.settings.range_x))} ${-30 * Math.max(-1, Math.min(1, live.stick.y / config.settings.range_y))})`);
+    if (kind === "trackball") node.dot.setAttribute("transform", `translate(${28 * Math.sin(ball.x / 40)} ${28 * Math.sin(ball.y / 40)})`);
+    if (node.led) node.led.setAttribute("class", "led " + (state && state.leds.lit[name] || ""));
+  }
+  for (const panel of drawn.split(",")) {
+    const figure = $("figure-" + panel), on = !!(live && live.panels[panel]);
+    figure.classList.toggle("away", !on);
+    figure.querySelector("figcaption span").textContent = on ? "" : "Not connected";
+  }
+  drawLive(); updateSettings();
+}
+function refresh() {
+  updateHeader(); labelControls();
+  if (!stopCapture && !document.activeElement?.matches("input[type=range]")) { drawControlTab(); drawSettings(); }
+}
+function showTab(name) {
+  const before = tab;
+  tab = name;
+  for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-selected", button.dataset.tab === name);
+  for (const part of ["control", "live", "settings", "sketch"]) $("tab-" + part).hidden = part !== name;
+  if (name === "settings") drawSettings();
+  if (name === "live") { drawLog(); drawLive(); }
+  document.body.classList.toggle("sketching", name === "sketch");
+  $("touch-row").hidden = name === "sketch";
+  if (name === "sketch") {
+    placePen();
+    if (before !== "sketch") { stage.changed = true; stage.last = performance.now(); requestAnimationFrame(stageStep); }
+  }
+  if (name === "sketch" || before === "sketch") holdKnobs();
+}
+function connect() {
+  const source = new EventSource("/api/live");
+  source.onmessage = event => receive(JSON.parse(event.data)).catch(() => {});
+  source.onerror = () => { live = null; revision = 0; paint(); source.close(); setTimeout(connect, 1500); };
+}
+
+// --- Buttons
+for (const button of document.querySelectorAll("[data-mode]")) button.onclick = () => send("set_mode", {mode: button.dataset.mode});
+for (const button of document.querySelectorAll("[data-tab]")) button.onclick = () => showTab(button.dataset.tab);
+$("profile").onchange = () => send("select_profile", {profile: $("profile").value});
+$("pause").onclick = () => send("pause", {paused: !(live && live.paused)});
+$("quit").onclick = () => send("quit");
+$("recenter").onclick = () => { trail.length = 0; send("recenter", {}, "Joystick re-centered"); };
+$("record").onclick = () => send("record", {on: !(live && live.recording)});
+$("log-clear").onclick = () => { savedLog = []; trail.length = 0; ball.trail = []; drawLog(); };
+$("log-motion").onchange = drawLog;
+$("sketch-clear").onclick = () => $("sketch").getContext("2d").clearRect(0, 0, 1200, 640);
+$("sketch-trace").onclick = toggleTrace;
+$("sketch-save").onclick = () => savePicture($("sketch"), "electron-sketch.png");
+setUpStage();
+$("sketch-speed").append(slider("Line per count", pen.speed, .5, 10, .5, speed => { pen.speed = speed; }));
+$("sketch").onkeydown = event => {
+  const move = {ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, 2], ArrowDown: [0, -2]}[event.key];
+  if (move) { event.preventDefault(); drawSketch(...move); }
+};
+document.addEventListener("visibilitychange", () => { if (tab === "sketch") holdKnobs(); });
+addEventListener("resize", () => { placePen(); stage.changed = true; });
+$("manage").onclick = () => {
+  const current = profile(), box = $("dialog");
+  const name = el("input", {type: "text", value: current.name, maxLength: 60});
+  const mode = choice([["desktop", "PC control"], ["cad", "CAD"], ["game", "Gaming"]], current.mode, () => {});
+  const act = async (command, args, text) => { if (await send(command, args, text)) box.close(); };
+  box.replaceChildren(
+    el("h2", {}, "Manage profiles"),
+    field("Name", name), field("Mode for the copy", mode),
+    el("div", {class: "row"},
+      el("button", {class: "main", onclick: () => act("copy_profile", {profile: current.id, name: name.value === current.name ? current.name + " copy" : name.value, mode: mode.value}, "Copy created")}, "Save as a copy"),
+      el("button", {onclick: () => act("rename_profile", {profile: current.id, name: name.value}, "Renamed")}, "Rename"),
+      el("button", {onclick: event => { if (deleteAsked) act("delete_profile", {profile: current.id}, "Deleted"); else { deleteAsked = true; event.target.textContent = "Really delete?"; } }}, "Delete"),
+      el("button", {onclick: () => box.close()}, "Close")));
+  let deleteAsked = false;
+  box.showModal();
+};
+
+(async () => {
+  try {
+    def = await (await fetch("/api/definition")).json();
+    config = await (await fetch("/api/config")).json();
+  } catch { setTimeout(() => location.reload(), 2000); return; }
+  drawPanels(); updateHeader(); drawControlTab(); showTab(location.hash === "#sketch" ? "sketch" : "control"); connect();
+  document.body.inert = false;
+})();
+</script>
+</body>
+</html>

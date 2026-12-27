@@ -1,0 +1,13 @@
+# Personal settings and logs
+/config.json
+/demo_config.json
+/logs/
+
+# Builds
+/build/
+/dist/
+__pycache__/
+
+# Editors
+/.vscode/
+/.github/modernize/
