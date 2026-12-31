@@ -368,13 +368,32 @@ def default_config():
     })
 
 
+def mac_config():
+    """The defaults with the shortcuts that Macs use."""
+    config = default_config()
+    zoom = _knob_keys(["Cmd", "-"], ["Cmd", "="], counts=6)
+    next(p for p in config["profiles"] if p["id"] == "desktop")["bindings"].update({
+        "LHP.L1": _key("Cmd", "C"),
+        "LHP.L2": _key("Cmd", "V"),
+        "LHP.L3": _key("Cmd", "Z"),
+        "LHP.exposure": _key("Ctrl", "Shift", "Cmd", "3"),  # screenshot to the clipboard
+        "RHP.R1": _key("Cmd", "["),
+        "RHP.R2": _key("Cmd", "]"),
+        "RHP.magnification": zoom,
+        "SEM.magnification": {**zoom, "counts": 4},
+    })
+    config["active"]["game"] = "keyboard-game"  # macOS has no virtual Xbox controller.
+    return check_config(config)
+
+
 class ConfigStore:
-    def __init__(self, path):
+    def __init__(self, path, defaults=default_config):
         self.path = Path(path)
+        self.defaults = defaults
 
     def load(self):
         if not self.path.exists():
-            return default_config()
+            return self.defaults()
         try:
             return check_config(json.loads(self.path.read_text(encoding="utf-8")))
         except (ValueError, AttributeError, TypeError) as exc:

@@ -24,6 +24,9 @@ KEYS = {
     "PlayPause": 0xB3, "NextTrack": 0xB0, "PreviousTrack": 0xB1,
 }
 MODIFIERS = ("Ctrl", "Shift", "Alt", "Win")
+if sys.platform == "darwin":  # The same key, by its Mac name. mac.py sends it.
+    KEYS["Cmd"] = KEYS["Win"]
+    MODIFIERS += ("Cmd",)
 
 # These have no reliable scan code, so they go out as virtual keys.
 _VIRTUAL_ONLY = {

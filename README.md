@@ -1,6 +1,6 @@
 # FEI Panel Control
 
-Use the hand panels of FEI electron microscopes as controls for a Windows PC:
+Use the hand panels of FEI electron microscopes as controls for a Windows PC or a Mac:
 mouse and keyboard, CAD programs such as SolidWorks, or an Xbox controller for
 games. You set everything up on a page in your browser that shows the panels.
 
@@ -52,6 +52,25 @@ program that runs as administrator is in front.
 To see what works on your PC, open a command window in the folder and run
 `"FEI Panel Control.exe" --check`. To look around without panels, use `--demo`.
 
+## On a Mac
+
+There is no ready-made Mac program, so it runs from source. It needs Python 3.9 or newer.
+
+1. Double-click `start_panels.command`. The first start installs `hidapi` and
+   `pyobjc-framework-Quartz` into the folder `.venv`.
+2. macOS asks whether Terminal may control the computer. Turn Terminal on under System
+   Settings > Privacy & Security > Device Control and Data Access (called Accessibility
+   before macOS 27), then start the program again. Reading the panels needs no permission.
+3. To stop, press **Quit** on the page or close the Terminal window.
+
+What is different from Windows:
+
+- The first settings use Mac shortcuts, such as Cmd+C. The key Win works as Cmd.
+- There is no virtual Xbox controller. Gaming mode sends keyboard and mouse input instead.
+- macOS gives each panel to one program at a time.
+
+`./start_panels.command --check` shows what works.
+
 ## Documentation
 
 - [Settings](docs/SETTINGS.md): every option on the setup page
@@ -63,7 +82,7 @@ delete its folder and that one.
 
 ## Run it from source
 
-Needs Windows 10 or 11 and 64-bit Python 3.9 or newer.
+For a Mac, see above. On a PC it needs Windows 10 or 11 and 64-bit Python 3.9 or newer.
 
     pip install hidapi vgamepad
     python run_panels.py
@@ -80,6 +99,7 @@ logs are kept in the project folder.
 | `fei_panels/config.py` | Profiles, defaults and checks |
 | `fei_panels/engine.py` | Applies the active profile |
 | `fei_panels/outputs.py` | Windows keyboard, mouse and controller output |
+| `fei_panels/mac.py` | macOS keyboard and mouse output |
 | `fei_panels/server.py`, `fei_panels/web/` | The setup page |
 
 ## Credits and license

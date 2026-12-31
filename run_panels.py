@@ -10,17 +10,32 @@ import http.client
 import io
 import json
 import os
+import signal
 import sys
 import time
 import webbrowser
 from pathlib import Path
 
 from fei_panels import __version__
-from fei_panels.config import ConfigStore
+from fei_panels.config import ConfigStore, mac_config
 from fei_panels.engine import Engine, HidPanels
 from fei_panels.outputs import DryRunDesktop, DryRunPad, VirtualPad, WindowsDesktop
 from fei_panels.protocol import PANELS
 from fei_panels.server import Server
+
+
+MAC_PERMISSION = (
+    "turn on the program you start this from (normally Terminal) under "
+    "System Settings > Privacy & Security > Device Control and Data Access (Accessibility "
+    "before macOS 27), then start it again.")
+
+
+def no_virtual_pad():
+    raise RuntimeError("macOS has no virtual Xbox controller. Use the profile Keyboard and mouse.")
+
+
+def stop_on_signal(*_):
+    raise KeyboardInterrupt  # So that a closed Terminal window releases every key.
 
 
 def data_folder():
@@ -73,11 +88,16 @@ def check(folder):
     """Say what works on this PC. The virtual controller appears for a moment."""
     print(f"FEI Panel Control {__version__}")
     print(f"Settings and logs: {folder}")
-    if sys.platform != "win32":
-        raise SystemExit("The check needs Windows.")
+    if sys.platform not in ("win32", "darwin"):
+        raise SystemExit("The check needs Windows or macOS.")
     found = HidPanels().find()
     for panel_id, info in PANELS.items():
         print(f"{info['title']}: {'found' if panel_id in found else 'not found'}")
+    if sys.platform == "darwin":
+        from fei_panels.mac import allowed
+
+        print(f"Mouse and keyboard control: {'allowed' if allowed() else 'not allowed yet, ' + MAC_PERMISSION}")
+        return
     try:
         VirtualPad().close()
         print("Virtual Xbox controller: works")
@@ -104,8 +124,17 @@ def main():
 
         store = ConfigStore(folder / "demo_config.json")
         engine = Engine(store, DemoPanels(), DryRunDesktop(), DryRunPad, folder / "logs")
+    elif sys.platform == "darwin":
+        from fei_panels.mac import MacDesktop, allowed
+
+        if not allowed(ask=True):
+            print("The panels can't move the mouse or type yet: " + MAC_PERMISSION)
+        store = ConfigStore(folder / "config.json", mac_config)
+        engine = Engine(store, HidPanels(), MacDesktop(), no_virtual_pad, folder / "logs")
+        signal.signal(signal.SIGHUP, stop_on_signal)
+        signal.signal(signal.SIGTERM, stop_on_signal)
     elif sys.platform != "win32":
-        raise SystemExit("The driver needs Windows. Use --demo to look at the setup page.")
+        raise SystemExit("The driver needs Windows or macOS. Use --demo to look at the setup page.")
     else:
         store = ConfigStore(folder / "config.json")
         engine = Engine(store, HidPanels(), WindowsDesktop(), VirtualPad, folder / "logs")
